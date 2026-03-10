@@ -15,17 +15,22 @@ router.get("/getModel", async (req, res) => {
   try {
     let result = await FileModel.findOne().sort({ createdAt: -1 }).limit(1);
     if (result) {
-      const filePath = path.join(
-        path.dirname(new URL(import.meta.url).pathname),
-        "../../client/public/scene.glb"
-      );
+      console.log(`✅ Sending model file: ${result.filename} (${result.data.length} bytes)`);
+      res.set('Content-Type', result.mimeType || 'model/gltf-binary');
+      res.set('Content-Disposition', `attachment; filename="${result.filename}"`);
+      return res.status(200).send(result.data);
+    }
+    return res.status(400).json({ message: "No records found", result });
+  } catch (error) {
+    console.error("Error in getModel:", error);
+    return res.status(500).json({ message: "Server Error" });
+  }
+});
 
-      fs.writeFile(filePath, result.data, (err) => {
-        if (err) {
-          console.log("Failed to write file due to ", err);
-          throw err;
-        }
-      });
+router.get("/getModelInfo", async (req, res) => {
+  try {
+    let result = await FileModel.findOne().sort({ createdAt: -1 }).limit(1);
+    if (result) {
       return res.status(200).json({
         name: result.filename,
         description: result.description,
@@ -34,7 +39,7 @@ router.get("/getModel", async (req, res) => {
     }
     return res.status(400).json({ message: "No records found", result });
   } catch (error) {
-    console.error(error);
+    console.error("Error in getModelInfo:", error);
     return res.status(500).json({ message: "Server Error" });
   }
 });
@@ -54,14 +59,14 @@ router.post("/saveModel", upload.single("file"), async (req, res) => {
       data: fileData,
       description: req.body.description,
     });
-    let saveFile = result.save();
+    const saveFile = await result.save();
     if (saveFile) {
-      console.log("File Saved");
-      res.status(200).send(saveFile);
+      console.log(`✅ File Saved: ${req.body.name} (${fileData.length} bytes)`);
+      res.status(200).json({ message: "File saved successfully", data: saveFile });
     }
   } catch (error) {
-    console.error("Failed to save data", error);
-    res.status(500).send("Error uploading file" + error);
+    console.error("Failed to save data:", error);
+    res.status(500).json({ message: "Error uploading file", error: error.message });
   }
 });
 

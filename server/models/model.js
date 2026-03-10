@@ -12,7 +12,7 @@ const fileSchema = new mongoose.Schema(
     },
     description: {
       type: String,
-      required: true,
+      default: "No description provided",
     },
     data: {
       type: Buffer,

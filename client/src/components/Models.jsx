@@ -3,8 +3,40 @@ import { Canvas } from "@react-three/fiber";
 import { OrbitControls, Preload, useGLTF } from "@react-three/drei";
 import CanvasLoader from "./Loader";
 
+// Custom hook to load model from API
+const useGLTFFromAPI = (url) => {
+  const [model, setModel] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const loadModel = async () => {
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`Failed to fetch: ${response.status}`);
+        
+        const blob = await response.blob();
+        const modelURL = URL.createObjectURL(blob);
+        
+        const gltf = await useGLTF.preload(modelURL);
+        setModel(gltf);
+        
+        // Cleanup
+        return () => URL.revokeObjectURL(modelURL);
+      } catch (err) {
+        console.error("Failed to load model:", err);
+        setError(err);
+      }
+    };
+
+    loadModel();
+  }, [url]);
+
+  return model || useGLTF("./scene.glb"); // Fallback to static file if API fails
+};
+
 const Model = ({ isMobile, name }) => {
-  const sample = useGLTF("./scene.glb");
+  const sample = useGLTFFromAPI("http://localhost:8000/api/getModel");
+  
   return (
     <mesh>
       <hemisphereLight intensity={0.15} groundColor="black" />
@@ -20,10 +52,8 @@ const Model = ({ isMobile, name }) => {
       <primitive
         object={sample.scene}
         scale={isMobile ? 0.7 : 2.1}
-        //position={isMobile ? [0, -3, -2.2] : [0, -3.25, -1.5]}
         position-y={0}
         rotation-y={0}
-        //    rotation={[-0.01, -0.2, -0.1]}
       />
     </mesh>
   );

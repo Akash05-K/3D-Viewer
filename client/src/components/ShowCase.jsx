@@ -18,30 +18,36 @@ const ShowCase = () => {
   const [errorVal, setErrorVal] = useState(false);
   useEffect(() => {
     setIsLoading(true);
-    const delay = setTimeout(async () => {
-      const result = await axios.get("http://localhost:8000/api/getModel", {
-        headers: { "Content-Type": "application/json" },
-      });
-      if (result) {
-        console.log(
-          "Successfully Called the API and data is downloaded",
-          result
-        );
-        setModel((prev) => {
-          return {
-            ...prev,
-            name: result.data.name,
-            mimeType: result.data.mimeType,
-            description: result.data.description,
-          };
-        });
-        setIsLoading(false);
-      } else {
-        setIsLoading(false);
+    const fetchModel = async () => {
+      try {
+        // First check if a model exists by trying to get info
+        try {
+          const infoResult = await axios.get("http://localhost:8000/api/getModelInfo", {
+            headers: { "Content-Type": "application/json" },
+          });
+          if (infoResult?.data) {
+            console.log("✅ Successfully fetched model info:", infoResult.data);
+            setModel((prev) => {
+              return {
+                ...prev,
+                name: infoResult.data.name || "",
+                mimeType: infoResult.data.mimeType || "",
+                description: infoResult.data.description || "No description",
+              };
+            });
+          }
+        } catch (err) {
+          console.warn("No model info available, will load from file");
+          setErrorVal(true);
+        }
+      } catch (error) {
+        console.error("Error fetching model:", error);
         setErrorVal(true);
+      } finally {
+        setIsLoading(false);
       }
-    }, 5000);
-    return () => clearTimeout(delay);
+    };
+    fetchModel();
   }, []);
 
   const handleBack = () => {
